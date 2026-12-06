@@ -51,7 +51,7 @@ jobs:
 
   packages:
     # Builds the release archive and packages as the release workflow does, then
-    # installs, upgrades, and removes them.
+    # installs, reinstalls, and removes them.
     strategy:
       matrix:
         runner: [ubuntu-22.04, ubuntu-22.04-arm]
