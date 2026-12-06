@@ -3,8 +3,11 @@
 # behavior: the DEB on this machine under systemd, the RPM in a Fedora container
 # without systemd.
 #
-# This installs, upgrades, and removes a system package and starts its service, so
-# run it only on a disposable Ubuntu machine with Docker, such as a CI runner.
+# This installs, reinstalls, and removes a system package and starts its service,
+# so run it only on a disposable Ubuntu machine with Docker, such as a CI runner.
+#
+# Reinstalling the same version runs the maintainer scripts' upgrade path, but
+# upgrades between different package versions are not tested.
 set -euo pipefail
 
 fail() {
@@ -52,7 +55,7 @@ grep -qx "$config" <<<"$(dpkg-query --control-show gre-controller conffiles | aw
 # The shipped configuration is valid and readable without privileges.
 gre-controller validate
 
-echo "== DEB: upgrade keeps the configuration and restarts the service"
+echo "== DEB: reinstallation keeps the configuration and restarts the service"
 # With the shipped configuration (no tunnels) and no owned interfaces on this
 # machine, the service changes nothing.
 sudo systemctl start "$unit"
@@ -61,10 +64,10 @@ sleep 2
 before=$(systemctl show -p InvocationID --value "$unit")
 echo "# local change" | sudo tee -a "$config" >/dev/null
 sudo apt-get install -y --reinstall "./$deb"
-grep -q "local change" "$config" || fail "upgrade replaced the modified configuration"
-[[ $(state is-active) == active ]] || fail "service not running after upgrade"
+grep -q "local change" "$config" || fail "reinstallation replaced the modified configuration"
+[[ $(state is-active) == active ]] || fail "service not running after reinstallation"
 after=$(systemctl show -p InvocationID --value "$unit")
-[[ $before != "$after" ]] || fail "upgrade did not restart the service"
+[[ $before != "$after" ]] || fail "reinstallation did not restart the service"
 
 echo "== DEB: removal stops the service and keeps the configuration; purge removes it"
 sudo apt-get remove -y gre-controller
@@ -74,7 +77,7 @@ sudo apt-get remove -y gre-controller
 sudo apt-get purge -y gre-controller
 [[ ! -e $config ]] || fail "configuration left after purge"
 
-echo "== RPM: installation, upgrade, and removal in Fedora, without systemd"
+echo "== RPM: installation, reinstallation, and removal in Fedora, without systemd"
 docker run --rm -v "$PWD/dist:/dist:ro" fedora:44 bash -euxc "
     dnf install -y /dist/$(basename "$rpm")
     gre-controller --version

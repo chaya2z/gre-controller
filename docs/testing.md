@@ -44,7 +44,7 @@ Run it only on a disposable machine: it refuses to run if gre-controller is alre
 ```sh
 scripts/install-nfpm.sh    # needs cosign; verifies nfpm's signed checksums
 scripts/build-packages.sh  # release binary, archive, DEB, and RPM in dist/
-scripts/package-test.sh    # installs, upgrades, and removes them
+scripts/package-test.sh    # installs, reinstalls, and removes them
 ```
 
-`package-test.sh` installs the DEB on the machine itself and checks that the service is neither enabled nor started on first installation, that an upgrade keeps a modified configuration and restarts a running service, and that removal stops the service while purge removes the configuration. It installs the RPM in a `fedora:44` container, where systemd is not running, to check the same file handling and that the maintainer scripts tolerate the missing systemd. Run it only on a disposable Ubuntu machine with Docker; CI runs it on x86-64 and ARM64 runners.
+`package-test.sh` installs the DEB on the machine itself and checks that the service is neither enabled nor started on first installation, that reinstalling the same package keeps a modified configuration and restarts a running service, and that removal stops the service while purge removes the configuration. It installs the RPM in a `fedora:44` container, where systemd is not running, to check the same file handling and that the maintainer scripts tolerate the missing systemd. Reinstalling the same version runs the maintainer scripts' upgrade path, but upgrades between different package versions are not tested. Run it only on a disposable Ubuntu machine with Docker; CI runs it on x86-64 and ARM64 runners.
